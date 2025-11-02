@@ -1,0 +1,118 @@
+# Blue Pigeon - Noise Cancelling Module
+# Git Ignore Configuration
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Uploads directory (audio files)
+uploads/
+uploads/raw/
+uploads/processed/
+uploads/**/*.wav
+uploads/**/*.webm
+uploads/**/*.mp3
+uploads/**/*.ogg
+
+# Test samples
+test/samples/
+test/samples/**/*.wav
+test/samples/**/*.mp3
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Build outputs
+dist/
+build/
+.tmp/
+.cache/
+
+# Coverage reports
+coverage/
+.nyc_output/
+*.lcov
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# FFmpeg temporary files
+*.ffmpeg-*
+ffmpeg-*
+
+# Audio processing temporary files
+*.processing
+*.temp.wav
+temp-*.wav
+
+# Backup files
+*.bak
+*.backup
+*-backup.*
+
+# Documentation builds
+docs/_build/
+docs/.doctrees/
+
+# Python (if used for scripts)
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+ENV/
+
+# macOS
+.AppleDouble
+.LSOverride
+
+# Windows
+[Tt]humbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*
+
+# Private configuration
+config/local.json
+config/production.json

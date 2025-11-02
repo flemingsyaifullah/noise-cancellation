@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue Pigeon - Noise Cancelling</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-record {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-record:hover:not(:disabled) {
+            background: #c0392b;
+        }
+
+        .btn-stop {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background: #7f8c8d;
+        }
+
+        .btn-download {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-download:hover:not(:disabled) {
+            background: #2980b9;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.processing {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 2em;
+            color: #e74c3c;
+            margin: 15px 0;
+            font-weight: bold;
+        }
+
+        .audio-player {
+            margin: 15px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+
+        .audio-player h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background: #e8e9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8e9ff;
+            border-color: #764ba2;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .toggle input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .stats {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕊️ Blue Pigeon - Noise Cancelling</h1>
+
+        <!-- Toggle Noise Cancellation -->
+        <div class="toggle">
+            <label for="noiseToggle" style="font-weight: bold;">Enable Noise Cancelling:</label>
+            <input type="checkbox" id="noiseToggle" checked>
+            <span id="toggleStatus" style="font-weight: bold; color: #667eea;">ON</span>
+        </div>
+
+        <!-- Recording Section -->
+        <div class="section">
+            <h2>🎤 Record Voice Note</h2>
+            
+            <div class="status info" id="status">
+                Initializing microphone...
+            </div>
+
+            <div class="timer" id="timer">00:00</div>
+
+            <div class="controls">
+                <button class="btn-record" id="btnRecord" disabled>
+                    ● RECORD
+                </button>
+                <button class="btn-stop" id="btnStop" disabled>
+                    ⏹ STOP
+                </button>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="section">
+            <h2>📁 Or Upload Audio File</h2>
+            <div class="upload-area" id="uploadArea">
+                <p style="font-size: 1.2em; margin-bottom: 10px;">📤 Click or Drag & Drop</p>
+                <p style="color: #666;">Supported: WAV, MP3, WebM, OGG</p>
+                <input type="file" id="fileInput" accept="audio/*" class="hidden">
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section hidden" id="resultsSection">
+            <h2>🎧 Results - Compare Audio</h2>
+
+            <div class="audio-player">
+                <h3>📊 Original Audio (With Noise)</h3>
+                <audio id="originalAudio" controls></audio>
+                <button class="btn-download" id="btnDownloadOriginal">
+                    ⬇️ Download Original
+                </button>
+            </div>
+
+            <div class="audio-player">
+                <h3>✨ Processed Audio (Noise Reduced)</h3>
+                <audio id="processedAudio" controls></audio>
+                <button class="btn-download" id="btnDownloadProcessed">
+                    ⬇️ Download Processed
+                </button>
+            </div>
+
+            <div class="stats" id="stats"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_URL = 'http://localhost:3000';
+        
+        // DOM Elements
+        const btnRecord = document.getElementById('btnRecord');
+        const btnStop = document.getElementById('btnStop');
+        const status = document.getElementById('status');
+        const timer = document.getElementById('timer');
+        const noiseToggle = document.getElementById('noiseToggle');
+        const toggleStatus = document.getElementById('toggleStatus');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const resultsSection = document.getElementById('resultsSection');
+        const originalAudio = document.getElementById('originalAudio');
+        const processedAudio = document.getElementById('processedAudio');
+        const btnDownloadOriginal = document.getElementById('btnDownloadOriginal');
+        const btnDownloadProcessed = document.getElementById('btnDownloadProcessed');
+        const statsDiv = document.getElementById('stats');
+
+        // State
+        let mediaRecorder;
+        let audioChunks = [];
+        let recordingInterval;
+        let recordingTime = 0;
+        let stream;
+
+        // Initialize
+        window.addEventListener('DOMContentLoaded', initMicrophone);
+
+        // Toggle noise cancellation
+        noiseToggle.addEventListener('change', (e) => {
+            toggleStatus.textContent = e.target.checked ? 'ON' : 'OFF';
+            toggleStatus.style.color = e.target.checked ? '#667eea' : '#e74c3c';
+        });
+
+        // Initialize microphone
+        async function initMicrophone() {
+            try {
+                updateStatus('Requesting microphone access...', 'info');
+                
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                });
+                
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = handleRecordingStop;
+
+                btnRecord.disabled = false;
+                updateStatus('✅ Ready to record! Click RECORD button', 'success');
+                
+            } catch (error) {
+                console.error('Microphone error:', error);
+                let errorMsg = 'Failed to access microphone. ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMsg += 'Please allow microphone access in your browser.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMsg += 'No microphone found.';
+                } else {
+                    errorMsg += error.message;
+                }
+                
+                updateStatus(errorMsg, 'error');
+            }
+        }
+
+        // Record button
+        btnRecord.addEventListener('click', () => {
+            audioChunks = [];
+            mediaRecorder.start();
+            
+            btnRecord.disabled = true;
+            btnStop.disabled = false;
+            
+            updateStatus('🔴 Recording... Click STOP when finished', 'info');
+            
+            // Start timer
+            recordingTime = 0;
+            recordingInterval = setInterval(() => {
+                recordingTime++;
+                const mins = Math.floor(recordingTime / 60).toString().padStart(2, '0');
+                const secs = (recordingTime % 60).toString().padStart(2, '0');
+                timer.textContent = `${mins}:${secs}`;
+            }, 1000);
+
+            resultsSection.classList.add('hidden');
+        });
+
+        // Stop button
+        btnStop.addEventListener('click', () => {
+            mediaRecorder.stop();
+            btnStop.disabled = true;
+            clearInterval(recordingInterval);
+            updateStatus('⏸️ Processing audio...', 'processing');
+        });
+
+        // Handle recording stop
+        async function handleRecordingStop() {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            await uploadAudio(audioBlob, 'recording.webm');
+        }
+
+        // Upload area
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('audio/')) {
+                uploadAudio(file, file.name);
+            } else {
+                updateStatus('❌ Please drop an audio file', 'error');
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                uploadAudio(file, file.name);
+            }
+        });
+
+        // Upload audio to server
+        async function uploadAudio(audioBlob, filename) {
+            try {
+                updateStatus('📤 Uploading and processing...', 'processing');
+
+                const formData = new FormData();
+                formData.append('audio', audioBlob, filename);
+                formData.append('noiseReduction', noiseToggle.checked);
+
+                const response = await fetch(`${API_URL}/api/audio/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Upload failed');
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayResults(result.data);
+                    updateStatus('✅ Processing complete! Listen to both versions below', 'success');
+                } else {
+                    throw new Error(result.error || 'Processing failed');
+                }
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                updateStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                btnRecord.disabled = false;
+                timer.textContent = '00:00';
+            }
+        }
+
+        // Display results
+        function displayResults(data) {
+            // Set audio sources
+            originalAudio.src = `${API_URL}${data.originalFile.path}`;
+            processedAudio.src = `${API_URL}${data.processedFile.path}`;
+
+            // Download buttons
+            btnDownloadOriginal.onclick = () => {
+                window.open(`${API_URL}/api/audio/download/raw/${data.originalFile.filename}`, '_blank');
+            };
+
+            btnDownloadProcessed.onclick = () => {
+                window.open(`${API_URL}/api/audio/download/processed/${data.processedFile.filename}`, '_blank');
+            };
+
+            // Display stats
+            let statsHTML = `
+                <div class="stat-row">
+                    <span class="stat-label">Noise Reduction:</span>
+                    <span class="stat-value">${data.noiseReductionEnabled ? '✅ ENABLED' : '❌ DISABLED'}</span>
+                </div>
+            `;
+
+            if (data.stats) {
+                statsHTML += `
+                    <div class="stat-row">
+                        <span class="stat-label">Processing Time:</span>
+                        <span class="stat-value">${data.stats.processingTimeMs}ms</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Algorithm:</span>
+                        <span class="stat-value">${data.stats.algorithm}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Original Size:</span>
+                        <span class="stat-value">${(data.stats.originalSize / 1024).toFixed(2)} KB</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Processed Size:</span>
+                        <span class="stat-value">${(data.stats.processedSize / 1024).toFixed(2)} KB</span>
+                    </div>
+                `;
+            }
+
+            statsDiv.innerHTML = statsHTML;
+            resultsSection.classList.remove('hidden');
+        }
+
+        // Update status
+        function updateStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+    </script>
+</body>
+</html>
