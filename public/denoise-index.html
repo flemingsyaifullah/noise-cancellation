@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue Pigeon - Shiguredo RNNoise</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 25px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin: 0 5px;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            border: 2px solid #dee2e6;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 700;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 16px 35px;
+            font-size: 17px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-record {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .status {
+            text-align: center;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1.05em;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status.info {
+            background: linear-gradient(135deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+            border: 2px solid #0c5460;
+        }
+
+        .status.success {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 2px solid #155724;
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+            border: 2px solid #721c24;
+        }
+
+        .status.processing {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+            border: 2px solid #856404;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 3em;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 20px 0;
+            font-weight: 900;
+            font-family: 'Courier New', monospace;
+        }
+
+        .audio-player {
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            border: 3px solid #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .audio-player h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        audio {
+            width: 100%;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        .upload-area {
+            border: 4px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .upload-area:hover {
+            background: linear-gradient(135deg, #e8e9ff, #f0f1ff);
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            background: linear-gradient(135deg, #e8e9ff, #d0d1ff);
+            border-color: #764ba2;
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #dee2e6;
+        }
+
+        .toggle input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .stats {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 2px solid #dee2e6;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 2px solid #eee;
+            align-items: center;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 700;
+            color: #666;
+            font-size: 1.05em;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1.05em;
+        }
+
+        .algorithm-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .algorithm-info strong {
+            font-size: 1.2em;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .timer {
+                font-size: 2.5em;
+            }
+        }
+
+        .powered-by {
+            text-align: center;
+            margin-top: 30px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .powered-by a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-box {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .metric-box:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: 900;
+            display: block;
+            margin: 10px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .metric-label {
+            font-size: 0.95em;
+            opacity: 0.95;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕊️ Blue Pigeon</h1>
+        <div class="subtitle">
+            <span class="badge">🤖 @shiguredo/rnnoise-wasm</span>
+            <span class="badge">⚡ Browser AI Processing</span>
+            <span class="badge">🎯 Official Library</span>
+        </div>
+
+        <div class="algorithm-info">
+            <strong>🧠 @shiguredo/rnnoise-wasm (Official)</strong>
+            RNNoise WebAssembly - Browser-based AI noise suppression<br>
+            <small>Powered by Shiguredo's Official Browser Implementation</small>
+        </div>
+
+        <div class="toggle">
+            <label for="noiseToggle" style="font-weight: 700; font-size: 1.1em;">🎚️ Enable Shiguredo RNNoise:</label>
+            <input type="checkbox" id="noiseToggle" checked>
+            <span id="toggleStatus" style="font-weight: 700; font-size: 1.2em; color: #27ae60;">ON</span>
+        </div>
+
+        <div class="section">
+            <h2>🎤 Record Voice Note</h2>
+            
+            <div class="status info" id="status">
+                🔄 Loading @shiguredo/rnnoise-wasm...
+            </div>
+
+            <div class="timer" id="timer">00:00</div>
+
+            <div class="controls">
+                <button class="btn-record" id="btnRecord" disabled>
+                    ● RECORD
+                </button>
+                <button class="btn-stop" id="btnStop" disabled>
+                    ⏹ STOP
+                </button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>📁 Or Upload Audio File</h2>
+            <div class="upload-area" id="uploadArea">
+                <p style="font-size: 2em; margin-bottom: 10px;">📤</p>
+                <p style="font-size: 1.3em; font-weight: 600; margin-bottom: 8px;">Click or Drag & Drop</p>
+                <p style="color: #999; font-size: 0.95em;">Supported: WAV, MP3, WebM, OGG, M4A</p>
+                <input type="file" id="fileInput" accept="audio/*" class="hidden">
+            </div>
+        </div>
+
+        <div class="section hidden" id="resultsSection">
+            <h2>🎧 Results - Shiguredo Processed</h2>
+
+            <div id="processingSpinner" class="hidden">
+                <div class="spinner"></div>
+                <p style="text-align: center; color: #666; margin-top: 10px;">Processing with @shiguredo/rnnoise-wasm...</p>
+            </div>
+
+            <div class="metrics" id="metricsSection"></div>
+
+            <div class="comparison-grid">
+                <div class="audio-player">
+                    <h3>📊 Original Audio</h3>
+                    <audio id="originalAudio" controls></audio>
+                </div>
+
+                <div class="audio-player" style="border-color: #27ae60;">
+                    <h3 style="color: #27ae60;">✨ Shiguredo Processed</h3>
+                    <audio id="processedAudio" controls></audio>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-download" id="btnDownloadOriginal">
+                    ⬇️ Download Original
+                </button>
+                <button class="btn-download" id="btnDownloadProcessed" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                    ⬇️ Download Processed
+                </button>
+            </div>
+
+            <div class="stats" id="stats"></div>
+        </div>
+
+        <div class="powered-by">
+            Powered by <a href="https://github.com/shiguredo/rnnoise-wasm" target="_blank">@shiguredo/rnnoise-wasm</a> | Official Shiguredo Browser Library
+        </div>
+    </div>
+
+    <script type="module">
+        import { Rnnoise } from 'https://cdn.jsdelivr.net/npm/@shiguredo/rnnoise-wasm@latest/dist/rnnoise.mjs';
+
+        const API_URL = 'http://localhost:3000';
+        
+        const btnRecord = document.getElementById('btnRecord');
+        const btnStop = document.getElementById('btnStop');
+        const status = document.getElementById('status');
+        const timer = document.getElementById('timer');
+        const noiseToggle = document.getElementById('noiseToggle');
+        const toggleStatus = document.getElementById('toggleStatus');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const resultsSection = document.getElementById('resultsSection');
+        const processingSpinner = document.getElementById('processingSpinner');
+        const originalAudio = document.getElementById('originalAudio');
+        const processedAudio = document.getElementById('processedAudio');
+        const btnDownloadOriginal = document.getElementById('btnDownloadOriginal');
+        const btnDownloadProcessed = document.getElementById('btnDownloadProcessed');
+        const statsDiv = document.getElementById('stats');
+        const metricsSection = document.getElementById('metricsSection');
+
+        let mediaRecorder;
+        let audioChunks = [];
+        let recordingInterval;
+        let recordingTime = 0;
+        let stream;
+        let audioContext;
+        let rnnoiseInstance = null;
+        let denoiseState = null;
+
+        // ✅ INITIALIZE SHIGUREDO RNNOISE (BROWSER)
+        window.addEventListener('DOMContentLoaded', initShiguredoRNNoise);
+
+        async function initShiguredoRNNoise() {
+            try {
+                updateStatus('🤖 Loading @shiguredo/rnnoise-wasm...', 'info');
+                console.log('🔄 Initializing Shiguredo RNNoise WASM...');
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ 
+                    sampleRate: 48000 
+                });
+                
+                // ✅ LOAD SHIGUREDO RNNOISE
+                rnnoiseInstance = await Rnnoise.load();
+                console.log('✅ Shiguredo RNNoise loaded!');
+                console.log(`📊 Frame size: ${rnnoiseInstance.frameSize} samples`);
+                
+                await initMicrophone();
+                
+                updateStatus('✅ @shiguredo/rnnoise-wasm ready! Start recording', 'success');
+                btnRecord.disabled = false;
+                
+            } catch (error) {
+                console.error('❌ Initialization error:', error);
+                updateStatus('❌ Failed to load Shiguredo: ' + error.message, 'error');
+            }
+        }
+
+        async function initMicrophone() {
+            try {
+                updateStatus('🎤 Requesting microphone...', 'info');
+                
+                const constraints = {
+                    audio: {
+                        sampleRate: { ideal: 48000 },
+                        channelCount: { ideal: 1 },
+                        echoCancellation: false,
+                        noiseSuppression: false,
+                        autoGainControl: false
+                    }
+                };
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                console.log('✅ Microphone access granted');
+                
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+                mediaRecorder.onstop = handleRecordingStop;
+                
+            } catch (error) {
+                console.error('❌ Microphone error:', error);
+                updateStatus('❌ Microphone access denied', 'error');
+                throw error;
+            }
+        }
+
+        noiseToggle.addEventListener('change', (e) => {
+            const enabled = e.target.checked;
+            toggleStatus.textContent = enabled ? 'ON' : 'OFF';
+            toggleStatus.style.color = enabled ? '#27ae60' : '#e74c3c';
+        });
+
+        btnRecord.addEventListener('click', () => {
+            audioChunks = [];
+            mediaRecorder.start();
+            
+            btnRecord.disabled = true;
+            btnStop.disabled = false;
+            
+            updateStatus('🔴 Recording... Shiguredo will process when you stop', 'info');
+            
+            recordingTime = 0;
+            recordingInterval = setInterval(() => {
+                recordingTime++;
+                const mins = Math.floor(recordingTime / 60).toString().padStart(2, '0');
+                const secs = (recordingTime % 60).toString().padStart(2, '0');
+                timer.textContent = `${mins}:${secs}`;
+            }, 1000);
+
+            resultsSection.classList.add('hidden');
+        });
+
+        btnStop.addEventListener('click', () => {
+            mediaRecorder.stop();
+            btnStop.disabled = true;
+            clearInterval(recordingInterval);
+            updateStatus('⏸️ Processing with Shiguredo...', 'processing');
+        });
+
+        async function handleRecordingStop() {
+            const rawBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            console.log('🔄 Recording stopped, size:', (rawBlob.size / 1024).toFixed(2), 'KB');
+            
+            if (!noiseToggle.checked) {
+                console.log('⚠️ Shiguredo processing disabled');
+                await uploadAudio(rawBlob, rawBlob, false);
+                return;
+            }
+
+            try {
+                processingSpinner.classList.remove('hidden');
+                updateStatus('🤖 Processing with @shiguredo/rnnoise-wasm...', 'processing');
+                
+                const arrayBuffer = await rawBlob.arrayBuffer();
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                
+                console.log('✅ Audio decoded:', {
+                    duration: audioBuffer.duration.toFixed(2) + 's',
+                    sampleRate: audioBuffer.sampleRate,
+                    channels: audioBuffer.numberOfChannels
+                });
+                
+                // ✅ PROCESS WITH SHIGUREDO RNNOISE
+                const processedBuffer = await processWithShiguredo(audioBuffer);
+                
+                const processedBlob = audioBufferToWav(processedBuffer);
+                console.log('✅ Shiguredo processing complete');
+                
+                processingSpinner.classList.add('hidden');
+                await uploadAudio(rawBlob, processedBlob, true);
+                
+            } catch (error) {
+                console.error('❌ Processing error:', error);
+                processingSpinner.classList.add('hidden');
+                updateStatus('⚠️ Processing failed: ' + error.message, 'error');
+                await uploadAudio(rawBlob, rawBlob, false);
+            }
+        }
+
+        // ✅ PROCESS WITH SHIGUREDO RNNOISE
+        async function processWithShiguredo(audioBuffer) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const sampleRate = audioBuffer.sampleRate;
+                    const channels = audioBuffer.numberOfChannels;
+                    const length = audioBuffer.length;
+                    const frameSize = rnnoiseInstance.frameSize;
+                    
+                    console.log(`🔄 Processing with Shiguredo (frame size: ${frameSize})...`);
+                    
+                    const processedBuffer = audioContext.createBuffer(channels, length, sampleRate);
+                    
+                    // ✅ CREATE DENOISE STATE
+                    denoiseState = rnnoiseInstance.createDenoiseState();
+                    
+                    let totalVAD = 0;
+                    let frameCount = 0;
+                    
+                    for (let channel = 0; channel < channels; channel++) {
+                        const inputData = audioBuffer.getChannelData(channel);
+                        const outputData = processedBuffer.getChannelData(channel);
+                        
+                        const numFrames = Math.floor(length / frameSize);
+                        
+                        for (let i = 0; i < numFrames; i++) {
+                            const start = i * frameSize;
+                            const frame = new Float32Array(inputData.slice(start, start + frameSize));
+                            
+                            // ✅ PROCESS FRAME WITH SHIGUREDO
+                            const vadProbability = denoiseState.processFrame(frame);
+                            totalVAD += vadProbability;
+                            frameCount++;
+                            
+                            // Copy processed frame to output
+                            outputData.set(frame, start);
+                            
+                            if (i % 100 === 0) {
+                                console.log(`  Frame ${i}/${numFrames} - VAD: ${(vadProbability * 100).toFixed(1)}%`);
+                            }
+                        }
+                        
+                        // Copy remaining samples
+                        const remaining = length % frameSize;
+                        if (remaining > 0) {
+                            const start = numFrames * frameSize;
+                            outputData.set(inputData.slice(start), start);
+                        }
+                    }
+                    
+                    // ✅ CLEANUP
+                    denoiseState.destroy();
+                    denoiseState = null;
+                    
+                    const avgVAD = totalVAD / frameCount;
+                    console.log(`✅ Processed ${frameCount} frames, avg VAD: ${(avgVAD * 100).toFixed(1)}%`);
+                    
+                    resolve(processedBuffer);
+                    
+                } catch (error) {
+                    if (denoiseState) {
+                        denoiseState.destroy();
+                        denoiseState = null;
+                    }
+                    reject(error);
+                }
+            });
+        }
+
+        function audioBufferToWav(buffer) {
+            const length = buffer.length * buffer.numberOfChannels * 2 + 44;
+            const result = new ArrayBuffer(length);
+            const view = new DataView(result);
+            const channels = [];
+            let offset = 0;
+            let pos = 0;
+
+            const writeString = (s) => {
+                for (let i = 0; i < s.length; i++) {
+                    view.setUint8(pos++, s.charCodeAt(i));
+                }
+            };
+
+            writeString('RIFF');
+            view.setUint32(pos, length - 8, true); pos += 4;
+            writeString('WAVE');
+            writeString('fmt ');
+            view.setUint32(pos, 16, true); pos += 4;
+            view.setUint16(pos, 1, true); pos += 2;
+            view.setUint16(pos, buffer.numberOfChannels, true); pos += 2;
+            view.setUint32(pos, buffer.sampleRate, true); pos += 4;
+            view.setUint32(pos, buffer.sampleRate * 4, true); pos += 4;
+            view.setUint16(pos, buffer.numberOfChannels * 2, true); pos += 2;
+            view.setUint16(pos, 16, true); pos += 2;
+            writeString('data');
+            view.setUint32(pos, length - pos - 4, true); pos += 4;
+
+            for (let i = 0; i < buffer.numberOfChannels; i++) {
+                channels.push(buffer.getChannelData(i));
+            }
+
+            while (pos < length) {
+                for (let i = 0; i < buffer.numberOfChannels; i++) {
+                    let sample = Math.max(-1, Math.min(1, channels[i][offset]));
+                    sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+                    view.setInt16(pos, sample, true);
+                    pos += 2;
+                }
+                offset++;
+            }
+
+            return new Blob([result], { type: 'audio/wav' });
+        }
+
+        async function uploadAudio(originalBlob, processedBlob, shiguredoEnabled) {
+            try {
+                updateStatus('📤 Uploading...', 'processing');
+
+                const formData = new FormData();
+                formData.append('originalAudio', originalBlob, 'original.webm');
+                formData.append('processedAudio', processedBlob, 'processed.wav');
+                formData.append('noiseReduction', shiguredoEnabled);
+                formData.append('engine', '@shiguredo/rnnoise-wasm');
+
+                const response = await fetch(`${API_URL}/api/audio/upload-ai`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Upload failed');
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayResults(result.data);
+                    updateStatus('✅ Complete! Processed with @shiguredo/rnnoise-wasm', 'success');
+                } else {
+                    throw new Error(result.error);
+                }
+
+            } catch (error) {
+                console.error('❌ Upload error:', error);
+                updateStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                btnRecord.disabled = false;
+                timer.textContent = '00:00';
+            }
+        }
+
+        // File upload handlers
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('audio/')) {
+                await processFile(file);
+            }
+        });
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file) await processFile(file);
+        });
+
+        async function processFile(file) {
+            try {
+                updateStatus('🤖 Processing file with Shiguredo...', 'processing');
+                processingSpinner.classList.remove('hidden');
+                console.log('🔄 Processing file:', file.name);
+                
+                if (!noiseToggle.checked) {
+                    await uploadAudio(file, file, false);
+                    return;
+                }
+
+                const arrayBuffer = await file.arrayBuffer();
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                
+                const processedBuffer = await processWithShiguredo(audioBuffer);
+                const processedBlob = audioBufferToWav(processedBuffer);
+                
+                processingSpinner.classList.add('hidden');
+                await uploadAudio(file, processedBlob, true);
+                
+            } catch (error) {
+                console.error('❌ Processing error:', error);
+                processingSpinner.classList.add('hidden');
+                await uploadAudio(file, file, false);
+            }
+        }
+
+        function displayResults(data) {
+            originalAudio.src = `${API_URL}${data.originalFile.path}`;
+            processedAudio.src = `${API_URL}${data.processedFile.path}`;
+
+            btnDownloadOriginal.onclick = () => {
+                window.open(`${API_URL}/api/audio/download/raw/${data.originalFile.filename}`, '_blank');
+            };
+
+            btnDownloadProcessed.onclick = () => {
+                window.open(`${API_URL}/api/audio/download/processed/${data.processedFile.filename}`, '_blank');
+            };
+
+            // Display metrics if available
+            if (data.noiseReductionEnabled) {
+                metricsSection.innerHTML = `
+                    <div class="metric-box" style="background: linear-gradient(135deg, #27ae60, #229954);">
+                        <span class="metric-value">✓</span>
+                        <span class="metric-label">Shiguredo Active</span>
+                    </div>
+                    <div class="metric-box" style="background: linear-gradient(135deg, #3498db, #2980b9);">
+                        <span class="metric-value">${rnnoiseInstance.frameSize}</span>
+                        <span class="metric-label">Frame Size</span>
+                    </div>
+                    <div class="metric-box" style="background: linear-gradient(135deg, #9b59b6, #8e44ad);">
+                        <span class="metric-value">48kHz</span>
+                        <span class="metric-label">Sample Rate</span>
+                    </div>
+                `;
+            }
+
+            let statsHTML = `
+                <div class="stat-row">
+                    <span class="stat-label">🤖 AI Library:</span>
+                    <span class="stat-value">@shiguredo/rnnoise-wasm</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">📍 Processing:</span>
+                    <span class="stat-value">Browser (WebAssembly)</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">🎚️ Noise Reduction:</span>
+                    <span class="stat-value">${data.noiseReductionEnabled ? '✅ ENABLED' : '❌ DISABLED'}</span>
+                </div>
+            `;
+
+            if (data.stats) {
+                statsHTML += `
+                    <div class="stat-row">
+                        <span class="stat-label">📊 Algorithm:</span>
+                        <span class="stat-value">${data.stats.algorithm}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Original Size:</span>
+                        <span class="stat-value">${(data.stats.originalSize / 1024).toFixed(2)} KB</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Processed Size:</span>
+                        <span class="stat-value">${(data.stats.processedSize / 1024).toFixed(2)} KB</span>
+                    </div>
+                `;
+            }
+
+            statsDiv.innerHTML = statsHTML;
+            resultsSection.classList.remove('hidden');
+            
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function updateStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+    </script>
+</body>
+</html>
